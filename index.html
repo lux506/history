@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Забытые города Казахстана</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07182a; --card:#0f2740; --card2:#14324f; --line:#21496c;
+    --gold:#ffc72c; --sky:#00afca; --coral:#ff5d73;
+    --ink:#f4f1e8; --muted:#9db3c8;
+    --orn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath d='M10 40c0-12 16-12 16 0s-12 10-12 2M70 40c0-12-16-12-16 0s12 10 12 2M26 40h28' fill='none' stroke='%23ffc72c' stroke-opacity='.16' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;
+       background-image:var(--orn)}
+  h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;line-height:1.15}
+  a{color:var(--gold)}
+  nav{position:sticky;top:0;z-index:1000;background:rgba(7,24,42,.92);backdrop-filter:blur(8px);
+      display:flex;gap:20px;padding:12px 24px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
+  nav b{font-family:Unbounded;color:var(--gold);margin-right:auto;font-size:14px}
+  nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;opacity:.8}
+  nav a:hover{opacity:1;color:var(--gold)}
+
+  .hero{padding:90px 24px 80px;text-align:center;position:relative;overflow:hidden;
+        background:radial-gradient(circle at 20% 20%,rgba(0,175,202,.35),transparent 45%),
+                   radial-gradient(circle at 85% 80%,rgba(255,199,44,.22),transparent 40%),var(--bg);}
+  .hero::before{content:"";position:absolute;inset:0;background-image:var(--orn);opacity:.9}
+  .hero>*{position:relative}
+  .sticker{display:inline-block;background:var(--gold);color:#07182a;font-weight:800;font-size:13px;
+           padding:6px 14px;border-radius:30px;transform:rotate(-3deg);margin-bottom:20px;letter-spacing:.5px}
+  .hero h1{font-size:clamp(34px,7vw,78px);font-weight:800;margin-bottom:18px;text-transform:uppercase}
+  .hero h1 span{background:linear-gradient(90deg,var(--sky),var(--gold));-webkit-background-clip:text;
+                background-clip:text;color:transparent}
+  .hero p{max-width:700px;margin:0 auto 28px;font-size:18px;color:var(--muted)}
+  .stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:34px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 22px}
+  .stat b{display:block;font-family:Unbounded;font-size:28px;color:var(--gold)}
+  .stat small{color:var(--muted);font-size:12px}
+  .btn{display:inline-block;background:var(--gold);color:#07182a;padding:14px 32px;border-radius:40px;
+       text-decoration:none;font-weight:800;border:none;cursor:pointer;font-size:15px;
+       box-shadow:0 0 0 0 rgba(255,199,44,.6);transition:.2s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(255,199,44,.35)}
+
+  section{padding:64px 24px;max-width:1280px;margin:0 auto}
+  section>h2{font-size:clamp(24px,4vw,38px);margin-bottom:10px}
+  section>h2::after{content:"";display:block;width:70px;height:5px;background:var(--sky);border-radius:4px;margin-top:12px}
+  .lead{color:var(--muted);max-width:760px;margin:14px 0 28px}
+
+  .controls{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 24px;margin-bottom:20px}
+  .yearline{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  #yearLabel{font-family:Unbounded;font-size:clamp(24px,4vw,38px);color:var(--gold);font-weight:800}
+  #eraName{color:var(--sky);font-weight:700}
+  input[type=range]{width:100%;margin:14px 0;accent-color:var(--gold);height:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:Manrope;font-size:13px;font-weight:600;padding:7px 14px;border-radius:30px;
+        border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--ink);transition:.15s}
+  .chip:hover{border-color:var(--gold);color:var(--gold)}
+  #eraChips .chip.on{background:var(--sky);border-color:var(--sky);color:#04202a}
+  #cityChips .chip.on{background:var(--gold);border-color:var(--gold);color:#07182a}
+  .chips-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:14px 0 8px}
+
+  .map-wrap{display:grid;grid-template-columns:1fr 420px;gap:20px}
+  #map{height:760px;border-radius:20px;border:1px solid var(--line);z-index:1}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;height:760px;overflow:auto}
+  .panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+  .panel h3{font-size:24px;margin:8px 0 4px}
+  .panel h4{margin:18px 0 8px;font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:1.2px}
+  .panel ul{padding-left:20px}.panel li{margin-bottom:5px}
+  .tag{display:inline-block;font-size:12px;font-weight:800;padding:4px 12px;border-radius:20px;
+       background:var(--coral);color:#fff}
+  .era-box{background:var(--card2);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px;
+           border-left:4px solid var(--sky)}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+  .flags{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+  .flags figure{background:var(--card2);border-radius:14px;padding:10px;text-align:center}
+  .flags svg{width:100%;height:auto;display:block;border-radius:6px}
+  .flags figcaption{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.3}
+  .flags figcaption b{color:var(--ink);font-size:13px}
+  .plan{width:100%;height:auto;border-radius:14px;display:block}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  .pin{width:18px;height:18px;border-radius:50%;background:var(--c);border:3px solid #fff;
+       box-shadow:0 0 14px var(--c),0 0 0 2px rgba(0,0,0,.4)}
+  .leaflet-container{background:#0a1f33;font-family:Manrope,sans-serif}
+  .leaflet-tooltip{font-weight:700}
+
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;cursor:pointer;
+         transition:.2s;position:relative;overflow:hidden}
+  .gcard::after{content:"";position:absolute;right:-20px;top:-20px;width:80px;height:80px;border-radius:50%;
+                background:var(--c);opacity:.25}
+  .gcard:hover{transform:translateY(-4px) rotate(-.6deg);border-color:var(--gold)}
+  .gcard small{color:var(--muted);font-size:12px}
+  .gcard h3{font-size:18px;margin:6px 0}
+  .gcard .yrs{font-family:Unbounded;font-size:12px;color:var(--gold)}
+
+  .tl{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;position:relative;overflow-x:auto}
+  .tl-inner{min-width:640px;position:relative}
+  .tl-axis,.tl-row{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center}
+  .tl-row{margin:6px 0;cursor:pointer}
+  .tl-row:hover .tl-name,.tl-row.on .tl-name{color:var(--gold)}
+  .tl-name{font-size:14px;font-weight:600}
+  .tl-track{position:relative;height:24px;background:repeating-linear-gradient(90deg,#17385a 0 1px,transparent 1px 9.09%);border-radius:6px}
+  .tl-bar{position:absolute;top:3px;height:18px;border-radius:5px;background:var(--c);font-size:10px;font-weight:800;
+          color:#07182a;padding:1px 6px;white-space:nowrap;overflow:hidden}
+  .tl-row.on .tl-bar{outline:2px solid #fff}
+  .tl-ticks{position:relative;height:22px;font-size:11px;color:var(--muted)}
+  .tl-ticks span{position:absolute;transform:translateX(-50%)}
+  .tl-cursor{position:absolute;top:26px;bottom:24px;width:2px;background:var(--coral);pointer-events:none;box-shadow:0 0 10px var(--coral)}
+  .tl-eras{display:flex;height:20px;margin-bottom:8px;border-radius:6px;overflow:hidden}
+  .tl-eras div{font-size:10px;font-weight:800;color:#07182a;overflow:hidden;white-space:nowrap;padding:3px 5px}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+  .card .n{font-family:Unbounded;font-size:40px;color:var(--sky);font-weight:800}
+  .card h3{font-size:18px;margin:6px 0 8px}
+  .card p{font-size:14px;color:var(--muted)}
+  .about p{max-width:820px;margin-bottom:16px;color:#d6e0ea}
+  .about blockquote{border-left:5px solid var(--gold);padding:10px 20px;margin:24px 0;max-width:820px;
+                    font-size:20px;font-weight:600;background:var(--card);border-radius:0 16px 16px 0}
+  footer{border-top:1px solid var(--line);text-align:center;padding:28px;font-size:13px;color:var(--muted)}
+
+  @media(max-width:980px){
+    .map-wrap{grid-template-columns:1fr}
+    #map{height:460px}.panel{height:auto;max-height:720px}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <b>ЗАБЫТЫЕ ГОРОДА КЗ</b>
+  <a href="#map-section">Карта</a>
+  <a href="#cities">Города</a>
+  <a href="#timeline">Шкала времени</a>
+  <a href="#methods">Как мы узнаём</a>
+  <a href="#about">О проекте</a>
+</nav>
+
+<header class="hero">
+  <div class="sticker">ИСТОРИЯ БЕЗ СКУКИ</div>
+  <h1>Забытые города <span>Казахстана</span></h1>
+  <p>Степь — это не только кочевники. Путешествуй по карте во времени и смотри, как больше двух тысяч лет здесь жили земледельцы, ремесленники, торговцы и писцы.</p>
+  <div class="stats">
+    <div class="stat"><b id="sCities">14</b><small>городов</small></div>
+    <div class="stat"><b>2400</b><small>лет истории</small></div>
+    <div class="stat"><b id="sEras">6</b><small>эпох</small></div>
+  </div>
+  <a href="#map-section" class="btn">Открыть карту →</a>
+</header>
+
+<section id="map-section">
+  <h2>Карта во времени</h2>
+  <p class="lead">Двигай ползунок или выбери город: карта перенесёт тебя в нужную эпоху, покажет территорию государства, его условный стяг, флаг страны сегодня и схему города.</p>
+
+  <div class="controls">
+    <div class="yearline"><div id="yearLabel">—</div><div id="eraName"></div></div>
+    <input type="range" id="year" min="-700" max="1700" step="10" value="1250">
+    <div class="chips-title">Эпохи</div>
+    <div class="chips" id="eraChips"></div>
+    <div class="chips-title">Города</div>
+    <div class="chips" id="cityChips"></div>
+  </div>
+
+  <div class="map-wrap">
+    <div id="map"></div>
+    <aside class="panel" id="panel"></aside>
+  </div>
+  <p class="note">Границы государств схематичны и показывают лишь примерную область влияния. Яркие маркеры — города, существовавшие в выбранный год, тусклые — ещё не основанные или уже заброшенные.</p>
+</section>
+
+<section id="cities">
+  <h2>Все города</h2>
+  <p class="lead">Нажми на карточку, чтобы увидеть город на карте.</p>
+  <div class="gallery" id="gallery"></div>
+</section>
+
+<section id="timeline">
+  <h2>Хронологическая шкала</h2>
+  <p class="lead">Какие города жили одновременно, а какие разделены сотнями лет? Нажми на полосу, чтобы перейти к городу.</p>
+  <div class="tl"><div class="tl-inner" id="tl"></div></div>
+</section>
+
+<section id="methods">
+  <h2>Как мы узнаём о городах</h2>
+  <p class="lead">Города не оставили рассказов о себе, поэтому информацию приходится собирать по кусочкам.</p>
+  <div class="cards">
+    <div class="card"><div class="n">01</div><h3>Раскопки</h3><p>Слои земли показывают, как менялся город. Фундаменты, печи, остатки стен и мусорные ямы рассказывают о повседневной жизни.</p></div>
+    <div class="card"><div class="n">02</div><h3>Находки</h3><p>Керамика, монеты, украшения и орудия труда помогают определить время и понять, с кем город торговал.</p></div>
+    <div class="card"><div class="n">03</div><h3>Письменные источники</h3><p>Хроники, записки путешественников и надписи дают имена и события, но взгляд современников часто неполный.</p></div>
+    <div class="card"><div class="n">04</div><h3>Съёмка и реконструкция</h3><p>Аэрофотосъёмка, планы и 3D-модели позволяют увидеть улицы и здания, которых давно нет на поверхности.</p></div>
+  </div>
+</section>
+
+<section id="about" class="about">
+  <h2>О проекте</h2>
+  <p>Шесть основных памятников — Бабиш-Молла, Сидак, Культобе, Костобе, Жайик и Сарай-Бату — показывают, что история степи сложнее, чем деление на «кочевых» и «оседлых». Для сравнения на сайте добавлены ещё восемь городов.</p>
+  <blockquote>Городская жизнь не была случайным островком среди кочевого мира. Она существовала рядом с кочевым хозяйством и была связана с ним торговлей скотом, сырьём и ремёслами.</blockquote>
+  <p>Цель проекта — показать не только дворцы и крепости, но и обычные дома, мастерские, склады, улицы, бани и печи, то есть места, где проходила повседневная жизнь людей.</p>
+  <p><b>Планы развития:</b> точная привязка каждого памятника, 3D-реконструкции, фотографии раскопок и новые города.</p>
+</section>
+
+<footer>Забытые города Казахстана · учебный исследовательский проект</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ============================================================
+   ДАННЫЕ. Всё содержимое сайта редактируется здесь.
+   Даты и координаты ПРИБЛИЗИТЕЛЬНЫЕ — сверьте со своим текстом.
+   Отрицательный год = до н.э.
+   flag — условный символ эпохи (подлинных флагов в современном
+   смысле тогда не было: были стяги, бунчуки, тамги).
+   ============================================================ */
+const ERAS = [
+  {id:'early', name:'Ранние кочевые союзы и оазисы', state:'Саки и ранние союзы', from:-700, to:-200, color:'#d9a441',
+   flag:{kind:'horns', bg:'#7a2e1d'},
+   text:'Время саков и других степных племён. На Сырдарье уже существуют земледельческие оазисы с оросительными каналами.',
+   poly:[[46.5,55],[48.5,62],[48,72],[44,76],[42,70],[42.5,62],[44,57]]},
+  {id:'kangju', name:'Кангюй и Усунь', state:'Кангюй и Усунь', from:-200, to:500, color:'#4cc38a',
+   flag:{kind:'wheel', bg:'#1f5d3a'},
+   text:'Политические объединения юга и юго-востока степи. Развиваются города-оазисы и караванные пути.',
+   poly:[[46,60],[47.5,68],[46,78],[43,80],[40.5,72],[41,64],[43.5,60]]},
+  {id:'turk', name:'Тюркские каганаты', state:'Тюркский каганат', from:500, to:800, color:'#4aa3ff',
+   flag:{kind:'wolf', bg:'#14507f'},
+   text:'Огромная степная держава связывает Китай, Среднюю Азию и Византию. Через города идёт Великий шёлковый путь.',
+   poly:[[51,50],[52,66],[50,82],[43,84],[39.5,72],[40.5,60],[44,52]]},
+  {id:'islam', name:'Караханиды и соседние государства', state:'Караханиды и соседи', from:800, to:1220, color:'#b18cff',
+   flag:{kind:'star', bg:'#3a2a5c'},
+   text:'Распространяется ислам, растёт городская культура Таласской и Сырдарьинской долин, развиваются торговля и ремесло.',
+   poly:[[46,60],[47,68],[46,78],[42,80],[40,72],[40.5,63],[43,60]]},
+  {id:'horde', name:'Золотая Орда', state:'Золотая Орда', from:1220, to:1465, color:'#ff7a45',
+   flag:{kind:'tamga', bg:'#8a3a12'},
+   text:'Огромное государство от Дуная до Иртыша. Возникают города на Волге, Жайыке (Урале) и Сырдарье, идёт активная торговля.',
+   poly:[[50,40],[54,56],[52,70],[48,78],[43,72],[43,60],[45,50],[46,44]]},
+  {id:'khanate', name:'Казахское ханство', state:'Казахское ханство', from:1465, to:1700, color:'#00d1e8',
+   flag:{kind:'sun', bg:'#0b6e87'},
+   text:'Образуется Казахское ханство. Города Сырдарьи, Сыганак, Сауран и Туркестан становятся важными центрами торговли и власти.',
+   poly:[[52,50],[54,65],[52,78],[46,81],[42,73],[42,62],[44,56],[47,50]]}
+];
+
+const COUNTRIES = {kz:'Казахстан', ru:'Россия'};
+
+/* plan.f — элементы схемы города, plan.river: 'v' | 'h' | 'l' | null */
+const CITIES = [
+  {id:'babish', name:'Бабиш-Молла', region:'Кызылординская область, низовья Сырдарьи', country:'kz',
+   lat:44.8, lng:65.9, from:-600, to:300, tag:'Древний оазис',
+   about:'Памятник древнего оазисного мира нижнего течения Сырдарьи, пример оседлой жизни в степи.',
+   items:['Земледелие на орошаемых землях','Оросительные каналы','Жилые и хозяйственные постройки','Связи с кочевыми племенами региона'],
+   finds:'Керамика, орудия труда, остатки построек из сырцового кирпича.',
+   plan:{f:['fields','workshop','necropolis'], river:'h', seed:11}},
+  {id:'sidak', name:'Сидак', region:'Южный Казахстан', country:'kz',
+   lat:43.0, lng:69.3, from:500, to:800, tag:'Доисламский город',
+   about:'Показывает городскую культуру раннего Средневековья до распространения ислама.',
+   items:['Укреплённый город','Ремесленные мастерские','Торговля на путях Шёлкового пути','Доисламские верования'],
+   finds:'Керамика, предметы быта, остатки укреплений.',
+   plan:{f:['shahristan','citadel','rabad','workshop','market','necropolis'], river:'l', seed:23}},
+  {id:'kultobe', name:'Культобе (Ясы)', region:'г. Туркестан', country:'kz',
+   lat:43.297, lng:68.266, from:300, to:1400, tag:'Многовековая Ясы',
+   about:'Городище на территории современного Туркестана, отражающее многовековое развитие города Ясы. Рядом позже вырос мавзолей Ходжи Ахмеда Ясави.',
+   items:['Слои разных эпох друг над другом','Ремесло и торговля','Религиозный и духовный центр региона','Эволюция городской планировки'],
+   finds:'Многослойные находки: керамика, монеты, строительные остатки.',
+   plan:{f:['shahristan','citadel','rabad','mosque','mausoleum','market','workshop','bath'], river:null, seed:31}},
+  {id:'kostobe', name:'Костобе', region:'Жамбылская область, Таласская долина', country:'kz',
+   lat:42.95, lng:71.3, from:800, to:1200, tag:'Город Таласской долины',
+   about:'Показывает городскую жизнь Таласской долины и постепенное распространение исламской культуры.',
+   items:['Городская застройка','Ремесленные кварталы','Влияние исламской культуры','Торговые связи долины'],
+   finds:'Керамика, предметы быта, остатки жилых и хозяйственных построек.',
+   plan:{f:['shahristan','citadel','rabad','mosque','workshop','bath'], river:'v', seed:41}},
+  {id:'zhaiyk', name:'Жайик', region:'Атырауская область, Западный Казахстан', country:'kz',
+   lat:47.1, lng:51.9, from:1250, to:1400, tag:'Золотая Орда',
+   about:'Представляет городскую культуру Золотой Орды в Западном Казахстане.',
+   items:['Ордынский город на реке Жайык','Ремесло и торговля','Связь кочевого и городского мира','Бытовые и хозяйственные комплексы'],
+   finds:'Ордынская керамика, монеты, остатки построек.',
+   plan:{f:['shahristan','rabad','mosque','market','workshop','bath','caravan'], river:'h', seed:53}},
+  {id:'saray', name:'Сарай-Бату', region:'Нижнее Поволжье (Астраханская область)', country:'ru',
+   lat:47.9, lng:46.2, from:1250, to:1395, tag:'Столица Золотой Орды',
+   about:'Один из крупнейших городских центров Золотой Орды, основанный при хане Бату. Сегодня руины находятся в России, но город — часть истории Казахстана и степи.',
+   items:['Дворцовые комплексы','Ремесленные районы и мастерские','Мечети, бани, склады','Международная торговля'],
+   finds:'Богатая керамика, изразцы, металлические изделия, монеты.',
+   plan:{f:['shahristan','palace','rabad','mosque','bath','market','workshop','caravan'], river:'v', seed:61}},
+
+  /* --- дополнительные города --- */
+  {id:'otrar', name:'Отрар (Фараб)', region:'Туркестанская область, устье Арыси', country:'kz',
+   lat:42.85, lng:68.3, from:100, to:1700, tag:'Город учёных и торговцев',
+   about:'Крупный город на пересечении путей. Связан с именем учёного аль-Фараби. В 1219 году осада Отрара стала началом монгольского вторжения в Среднюю Азию.',
+   items:['Цитадель и шахристан','Бани и система водоснабжения','Ремесленные кварталы и рынок','Мечети и библиотека'],
+   finds:'Глазурованная керамика, монеты, глиняные водопроводные трубы, остатки бань.',
+   plan:{f:['shahristan','citadel','rabad','mosque','bath','market','workshop','necropolis'], river:'v', seed:71}},
+  {id:'taraz', name:'Тараз', region:'Жамбылская область', country:'kz',
+   lat:43.9, lng:71.37, from:500, to:1400, tag:'Город на Шёлковом пути',
+   about:'Один из главных торговых центров юга. Рядом в 751 году произошла Таласская битва. При Караханидах город процветал, а в округе строили мавзолеи.',
+   items:['Торговые кварталы и караван-сараи','Ремесло: керамика, металл','Бани и мечети','Мавзолеи вокруг города'],
+   finds:'Поливная керамика, монеты, архитектурные остатки.',
+   plan:{f:['shahristan','citadel','rabad','mosque','bath','market','caravan','mausoleum'], river:'l', seed:83}},
+  {id:'sygnak', name:'Сыганак', region:'Туркестанская область, Сырдарья', country:'kz',
+   lat:44.1, lng:67.9, from:600, to:1500, tag:'Столица Ак-Орды',
+   about:'Степной город на границе оседлого и кочевого миров. В XIV–XV веках был центром Ак-Орды и местом политической власти.',
+   items:['Крепостные стены из глины','Ханская резиденция','Торговля со степью','Ремесленные мастерские'],
+   finds:'Керамика, монеты, остатки стен и жилых построек.',
+   plan:{f:['shahristan','citadel','rabad','mosque','market','workshop'], river:null, seed:97}},
+  {id:'sauran', name:'Сауран', region:'Туркестанская область', country:'kz',
+   lat:43.5, lng:68.3, from:1000, to:1600, tag:'Город-крепость',
+   about:'Мощный укреплённый город XIV–XVI веков с хорошо сохранившимися стенами и башнями. Через него шла торговля между степью и Средней Азией.',
+   items:['Высокие стены с башнями','Подземные каналы-кяризы для воды','Мечеть и жилые кварталы','Рынок и мастерские'],
+   finds:'Керамика, монеты, остатки стен и башен.',
+   plan:{f:['shahristan','citadel','rabad','mosque','bath','market','workshop'], river:null, seed:101}},
+  {id:'sairam', name:'Сайрам (Испиджаб)', region:'Туркестанская область, около Шымкента', country:'kz',
+   lat:42.3, lng:70.0, from:500, to:1500, tag:'Город на границе миров',
+   about:'Древний Испиджаб — торговый город на границе степи и оазисов. Сегодня на его месте стоит Сайрам с мавзолеями.',
+   items:['Торговля с кочевниками','Караван-сараи','Ремесленные кварталы','Мавзолеи и мечети'],
+   finds:'Керамика, монеты, остатки торговых и жилых построек.',
+   plan:{f:['shahristan','citadel','rabad','mosque','market','caravan','mausoleum'], river:'l', seed:113}},
+  {id:'saraishyk', name:'Сарайшык', region:'Атырауская область, река Жайык', country:'kz',
+   lat:47.5, lng:51.7, from:1250, to:1580, tag:'Город на Жайыке',
+   about:'Город Золотой Орды и позднее Ногайской Орды. Здесь находился некрополь правителей и знати. Разрушен примерно в 1580 году.',
+   items:['Город на берегу реки Жайык','Некрополь правителей и знати','Торговый центр западной степи','Ремесленные мастерские'],
+   finds:'Керамика, монеты, надгробные памятники и остатки построек.',
+   plan:{f:['shahristan','rabad','mosque','market','workshop','necropolis','mausoleum'], river:'h', seed:127}},
+  {id:'zhankent', name:'Жанкент (Янгикент)', region:'Кызылординская область, низовья Сырдарьи', country:'kz',
+   lat:44.9, lng:64.8, from:800, to:1200, tag:'Город огузов',
+   about:'Янгикент — столица огузских правителей на Сырдарье. Город связывал оседлые оазисы со степью.',
+   items:['Цитадель и укреплённый город','Торговля со степью','Ремесленные кварталы','Каналы и поля вокруг'],
+   finds:'Керамика, предметы быта, остатки укреплений.',
+   plan:{f:['shahristan','citadel','fields','workshop','market'], river:'h', seed:131}},
+  {id:'talgar', name:'Талгар (Талхиз)', region:'Алматинская область, Жетысу', country:'kz',
+   lat:43.3, lng:77.2, from:800, to:1300, tag:'Город Жетысу',
+   about:'Средневековый город Семиречья на караванных путях у подножия гор. Показывает городскую культуру юго-востока.',
+   items:['Торговля на путях Семиречья','Ремесленные кварталы','Жилая застройка','Связь горных и равнинных районов'],
+   finds:'Керамика, монеты, предметы быта.',
+   plan:{f:['shahristan','rabad','mosque','market','workshop'], river:'v', seed:149}}
+];
+
+/* ============================================================ */
+const $ = id => document.getElementById(id);
+const MIN=-700, MAX=1700;
+let currentCity = null;
+
+function fmt(y){ return y<0 ? (-y)+' г. до н.э.' : y+' г. н.э.'; }
+function short(y){ return y<0 ? (-y)+' до н.э.' : String(y); }
+function eraAt(y){ return ERAS.find(e=>y>=e.from && y<e.to) || ERAS[ERAS.length-1]; }
+function alive(c,y){ return y>=c.from && y<=c.to; }
+function mid(c){ return Math.round((c.from+c.to)/2/10)*10; }
+CITIES.forEach(c=>c.color = eraAt(mid(c)).color);
+
+/* ---------- флаги ---------- */
+function bannerSVG(e){
+  const g='#ffc72c', k=e.flag.kind; let s='';
+  if(k==='horns') s=`<path d="M42 52c-14 0-14-20 0-20s12 14 4 14M78 52c14 0 14-20 0-20s-12 14-4 14M42 52h36" fill="none" stroke="${g}" stroke-width="4" stroke-linecap="round"/>`;
+  if(k==='wheel') s=`<circle cx="58" cy="40" r="18" fill="none" stroke="${g}" stroke-width="4"/><path d="M58 22v36M40 40h36M45 27l26 26M71 27L45 53" stroke="${g}" stroke-width="3"/>`;
+  if(k==='wolf')  s=`<polygon points="38,58 42,24 54,38 64,38 76,24 80,58 59,70" fill="${g}"/><circle cx="51" cy="48" r="2.5" fill="#07182a"/><circle cx="67" cy="48" r="2.5" fill="#07182a"/>`;
+  if(k==='star')  s=`<rect x="43" y="25" width="30" height="30" fill="${g}"/><rect x="43" y="25" width="30" height="30" fill="${g}" transform="rotate(45 58 40)"/>`;
+  if(k==='tamga') s=`<path d="M58 18v46M42 28c0 10 8 14 16 14s16-4 16-14M48 64h20" stroke="${g}" fill="none" stroke-width="5" stroke-linecap="round"/>`;
+  if(k==='sun'){
+    let r=''; for(let i=0;i<12;i++){const a=i*Math.PI/6;r+=`<line x1="${58+17*Math.cos(a)}" y1="${40+17*Math.sin(a)}" x2="${58+25*Math.cos(a)}" y2="${40+25*Math.sin(a)}" stroke="${g}" stroke-width="3" stroke-linecap="round"/>`;}
+    s=`<circle cx="58" cy="40" r="11" fill="${g}"/>${r}`;
+  }
+  return `<svg viewBox="0 0 120 80"><path d="M3 3H117L103 40L117 77H3Z" fill="${e.flag.bg}" stroke="${g}" stroke-width="3"/>${s}</svg>`;
+}
+function modernFlag(c){
+  if(c==='ru') return `<svg viewBox="0 0 120 80"><rect width="120" height="27" fill="#fff"/><rect y="27" width="120" height="27" fill="#0039a6"/><rect y="54" width="120" height="26" fill="#d52b1e"/></svg>`;
+  let r=''; for(let i=0;i<16;i++){const a=i*Math.PI/8;r+=`<line x1="${62+14*Math.cos(a)}" y1="${32+14*Math.sin(a)}" x2="${62+19*Math.cos(a)}" y2="${32+19*Math.sin(a)}" stroke="#ffc72c" stroke-width="2"/>`;}
+  return `<svg viewBox="0 0 120 80"><rect width="120" height="80" fill="#00afca"/>
+    <circle cx="62" cy="32" r="11" fill="#ffc72c"/>${r}
+    <path d="M36 56Q62 40 88 56Q62 52 36 56Z" fill="#ffc72c"/>
+    <rect x="7" y="6" width="7" height="68" fill="none" stroke="#ffc72c" stroke-width="2" stroke-dasharray="5 3"/></svg>`;
+}
+
+/* ---------- схема города ---------- */
+function rng(seed){ let s=seed; return ()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
+const LEG = {
+  fields:['Поля и каналы','#b9c97c'], rabad:['Рабад (посад)','#e2c88f'], shahristan:['Укреплённый город','#d2a965'],
+  citadel:['Цитадель','#a36a3a'], palace:['Дворец','#ffc72c'], mosque:['Мечеть','#2a9d8f'], bath:['Баня','#4aa3ff'],
+  market:['Рынок','#e76f51'], workshop:['Мастерские','#f4a259'], necropolis:['Некрополь','#7d6a55'],
+  caravan:['Караван-сарай','#8d5fd3'], mausoleum:['Мавзолей','#1d6fa5'], river:['Река','#6fb7c9']
+};
+function planSVG(c){
+  const P=c.plan, F=new Set(P.f), R=rng(P.seed);
+  const S = F.has('shahristan') ? {x:110,y:75,w:180,h:150} : {x:160,y:105,w:80,h:90};
+  let o=`<svg viewBox="0 0 400 300" class="plan" role="img" aria-label="Схема города ${c.name}"><rect width="400" height="300" rx="14" fill="#ecdcb5"/>`;
+  const rv={v:'M352 -10C316 90 388 190 338 310', h:'M-10 268C110 238 290 296 410 254', l:'M52 -10C16 100 86 200 42 310'}[P.river];
+  if(rv) o+=`<path d="${rv}" fill="none" stroke="#6fb7c9" stroke-width="18" stroke-linecap="round"/><path d="${rv}" fill="none" stroke="#a9dbe6" stroke-width="6"/>`;
+  if(F.has('fields')){
+    for(let i=0;i<6;i++)for(let j=0;j<4;j++){
+      if(i>1&&i<4&&j>0&&j<3) continue;
+      o+=`<rect x="${20+i*62}" y="${14+j*68}" width="54" height="58" rx="3" fill="${(i+j)%2?'#c8d68f':'#b9c97c'}" stroke="#8fa05a"/>`;
+    }
+    for(let j=0;j<4;j++) o+=`<path d="M0 ${13+j*68}H400" stroke="#6fb7c9" stroke-width="3" stroke-dasharray="8 4"/>`;
+  }
+  if(F.has('rabad')){
+    o+=`<ellipse cx="200" cy="150" rx="172" ry="128" fill="#e6d1a0" stroke="#8a6d3b" stroke-width="2" stroke-dasharray="7 4"/>`;
+    for(let n=0;n<70;n++){
+      const a=R()*6.283, rr=Math.sqrt(R()), x=200+rr*160*Math.cos(a), y=150+rr*116*Math.sin(a);
+      if(x>S.x-8&&x<S.x+S.w+8&&y>S.y-8&&y<S.y+S.h+8) continue;
+      o+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${5+R()*4}" height="${4+R()*4}" fill="#c9a574" stroke="#8a6d3b" stroke-width=".6"/>`;
+    }
+  }
+  o+=`<rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="5" fill="#d9bb86" stroke="#4b331c" stroke-width="3.5"/>`;
+  const cw=F.has('shahristan')?S.w*.3:26, ch=F.has('shahristan')?S.h*.34:30, cxp=S.x+10, cyp=S.y+10;
+  for(let n=0;n<(F.has('shahristan')?90:22);n++){
+    const x=S.x+8+R()*(S.w-22), y=S.y+8+R()*(S.h-20);
+    if(F.has('citadel')&&x<cxp+cw+4&&y<cyp+ch+4) continue;
+    o+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${4+R()*4}" height="${3+R()*4}" fill="#b98c58" stroke="#7a5630" stroke-width=".5"/>`;
+  }
+  o+=`<path d="M${S.x+S.w/2} ${S.y}V${S.y+S.h}M${S.x} ${S.y+S.h/2}H${S.x+S.w}" stroke="#f6ecd2" stroke-width="3" opacity=".8"/>`;
+  [[S.x,S.y],[S.x+S.w,S.y],[S.x,S.y+S.h],[S.x+S.w,S.y+S.h]].forEach(p=>o+=`<rect x="${p[0]-5}" y="${p[1]-5}" width="10" height="10" fill="#4b331c"/>`);
+  [[S.x+S.w/2,S.y],[S.x+S.w/2,S.y+S.h],[S.x,S.y+S.h/2],[S.x+S.w,S.y+S.h/2]].forEach(p=>o+=`<rect x="${p[0]-4}" y="${p[1]-4}" width="8" height="8" fill="#ffc72c" stroke="#4b331c"/>`);
+  if(F.has('citadel')) o+=`<g><title>Цитадель</title><rect x="${cxp}" y="${cyp}" width="${cw}" height="${ch}" fill="#a36a3a" stroke="#4b331c" stroke-width="3"/></g>`;
+  const at=(fx,fy)=>[S.x+S.w*fx, S.y+S.h*fy];
+  let p;
+  if(F.has('palace')){ p=at(.74,.27); o+=`<g><title>Дворец</title><polygon points="${p[0]},${p[1]-11} ${p[0]+10},${p[1]+8} ${p[0]-10},${p[1]+8}" fill="#ffc72c" stroke="#4b331c" stroke-width="2"/></g>`; }
+  if(F.has('mosque')){ p=at(.5,.56); o+=`<g><title>Мечеть</title><circle cx="${p[0]}" cy="${p[1]}" r="8" fill="#2a9d8f" stroke="#fff" stroke-width="2"/></g>`; }
+  if(F.has('market')){ p=at(.5,.82); o+=`<g><title>Рынок</title><rect x="${p[0]-16}" y="${p[1]-8}" width="32" height="16" fill="#e76f51" stroke="#fff" stroke-width="1.5"/><path d="M${p[0]-16} ${p[1]}H${p[0]+16}" stroke="#fff"/></g>`; }
+  if(F.has('bath')){ p=at(.22,.74); o+=`<g><title>Баня</title><rect x="${p[0]-8}" y="${p[1]-7}" width="16" height="14" rx="3" fill="#4aa3ff" stroke="#fff" stroke-width="1.5"/></g>`; }
+  if(F.has('workshop')){ p=at(.78,.72); [[0,0],[14,-9],[10,11]].forEach(d=>o+=`<g><title>Мастерская</title><rect x="${p[0]+d[0]-5}" y="${p[1]+d[1]-5}" width="10" height="10" fill="#f4a259" stroke="#4b331c"/><rect x="${p[0]+d[0]+1}" y="${p[1]+d[1]-9}" width="3" height="5" fill="#4b331c"/></g>`); }
+  if(F.has('caravan')){ o+=`<g><title>Караван-сарай</title><rect x="${S.x+S.w+16}" y="${S.y+S.h/2-12}" width="30" height="24" fill="#8d5fd3" stroke="#fff" stroke-width="1.5"/><rect x="${S.x+S.w+23}" y="${S.y+S.h/2-5}" width="16" height="10" fill="#ecdcb5"/></g>`; }
+  if(F.has('mausoleum')){ o+=`<g><title>Мавзолей</title><circle cx="${S.x+S.w+30}" cy="${S.y-2}" r="9" fill="#1d6fa5" stroke="#fff" stroke-width="2"/></g>`; }
+  if(F.has('necropolis')){ for(let n=0;n<5;n++) o+=`<circle cx="${24+n*10}" cy="${28+(n%2)*8}" r="4" fill="#7d6a55" stroke="#4b331c"/>`; }
+  o+=`<g transform="translate(372 30)"><circle r="14" fill="#fff" opacity=".7"/><path d="M0 -11L4 0L0 11L-4 0Z" fill="#b4542a"/><text y="-14" text-anchor="middle" font-size="9" font-weight="800" fill="#4b331c">С</text></g></svg>`;
+  return o;
+}
+function legendHTML(c){
+  const keys=[...c.plan.f]; if(c.plan.river) keys.push('river');
+  const order=Object.keys(LEG);
+  return `<div class="legend">${order.filter(k=>keys.includes(k)).map(k=>`<span><i style="background:${LEG[k][1]}"></i>${LEG[k][0]}</span>`).join('')}</div>`;
+}
+
+/* ---------- карта ---------- */
+const map = L.map('map',{scrollWheelZoom:false}).setView([46.5,60],5);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+  attribution:'© OpenStreetMap, © CARTO', maxZoom:12}).addTo(map);
+map.on('focus',()=>map.scrollWheelZoom.enable());
+map.on('blur',()=>map.scrollWheelZoom.disable());
+let eraPoly = L.polygon([[0,0]],{weight:2,dashArray:'6 6',fillOpacity:.2}).addTo(map);
+
+function mkIcon(c,on){
+  return L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],
+    html:`<div class="pin" style="--c:${c.color};opacity:${on?1:.25}"></div>`});
+}
+const markers = {};
+CITIES.forEach(c=>{
+  const m = L.marker([c.lat,c.lng],{icon:mkIcon(c,true)}).addTo(map);
+  m.bindTooltip(c.name,{direction:'top',offset:[0,-8]});
+  m.on('click',()=>selectCity(c.id));
+  markers[c.id]=m;
+});
+
+/* ---------- интерфейс ---------- */
+ERAS.forEach(e=>{
+  const b=document.createElement('button'); b.className='chip'; b.textContent=e.name; b.dataset.id=e.id;
+  b.onclick=()=>{ currentCity=null; setYear(Math.round((e.from+e.to)/2/10)*10); };
+  $('eraChips').appendChild(b);
+});
+CITIES.forEach(c=>{
+  const b=document.createElement('button'); b.className='chip'; b.textContent=c.name; b.dataset.id=c.id;
+  b.onclick=()=>selectCity(c.id);
+  $('cityChips').appendChild(b);
+  const g=document.createElement('div'); g.className='gcard'; g.style.setProperty('--c',c.color);
+  g.innerHTML=`<small>${COUNTRIES[c.country]} · ${c.tag}</small><h3>${c.name}</h3><div class="yrs">${short(c.from)} — ${short(c.to)}</div>`;
+  g.onclick=()=>{ selectCity(c.id); $('map-section').scrollIntoView({behavior:'smooth'}); };
+  $('gallery').appendChild(g);
+});
+$('sCities').textContent=CITIES.length; $('sEras').textContent=ERAS.length;
+$('year').addEventListener('input',e=>{ currentCity=null; update(+e.target.value); });
+
+function setYear(y){ $('year').value=y; update(y); }
+function selectCity(id){
+  const c = CITIES.find(x=>x.id===id);
+  currentCity = c;
+  const y = mid(c);
+  $('year').value = y;
+  update(y);
+  map.flyTo([c.lat,c.lng], c.id==='saray'?6:7, {duration:1});
+}
+
+function update(y){
+  const era = eraAt(y);
+  $('yearLabel').textContent = fmt(y);
+  $('eraName').textContent = era.name;
+  eraPoly.setLatLngs(era.poly).setStyle({color:era.color,fillColor:era.color});
+  document.querySelectorAll('#eraChips .chip').forEach(b=>b.classList.toggle('on',b.dataset.id===era.id));
+  document.querySelectorAll('#cityChips .chip').forEach(b=>b.classList.toggle('on',!!currentCity&&b.dataset.id===currentCity.id));
+  CITIES.forEach(c=>markers[c.id].setIcon(mkIcon(c,alive(c,y))));
+  renderPanel(y,era);
+  moveCursor(y);
+  document.querySelectorAll('.tl-row').forEach(r=>r.classList.toggle('on',!!currentCity&&r.dataset.id===currentCity.id));
+}
+
+function renderPanel(y,era){
+  const country = currentCity ? currentCity.country : 'kz';
+  let h = `<div class="era-box"><b>${era.name}</b><br>${era.text}</div>
+    <div class="flags">
+      <figure>${bannerSVG(era)}<figcaption>Тогда<br><b>${era.state}</b></figcaption></figure>
+      <figure>${modernFlag(country)}<figcaption>Сегодня<br><b>${COUNTRIES[country]}</b></figcaption></figure>
+    </div>
+    <p class="note">Стяг эпохи — условный символ: достоверных изображений государственных флагов того времени почти не сохранилось.</p>`;
+  if(currentCity){
+    const c=currentCity;
+    h += `<span class="tag">${c.tag}</span><h3>${c.name}</h3>
+      <div class="note" style="margin:2px 0 10px">${c.region}<br>существовал примерно: ${fmt(c.from)} — ${fmt(c.to)}</div>
+      <p>${c.about}</p>
+      <h4>Что было в городе</h4><ul>${c.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+      <h4>Что находят археологи</h4><p>${c.finds}</p>
+      <h4>Схема города</h4>${planSVG(c)}${legendHTML(c)}
+      <p class="note">Схема — обобщённая реконструкция типичной планировки, а не археологический чертёж.</p>`;
+  } else {
+    const live = CITIES.filter(c=>alive(c,y));
+    h += `<h4>Города в это время (${live.length})</h4>`;
+    h += live.length
+      ? `<ul>${live.map(c=>`<li><a href="#" onclick="selectCity('${c.id}');return false">${c.name}</a> — ${c.tag.toLowerCase()}</li>`).join('')}</ul>`
+      : `<p>В выбранный год ни один из городов ещё не существовал или уже был заброшен.</p>`;
+    h += `<p class="note">Нажми на маркер или город, чтобы увидеть флаг и схему.</p>`;
+  }
+  $('panel').innerHTML = h;
+}
+
+/* ---------- шкала времени ---------- */
+const pct = y => (y-MIN)/(MAX-MIN)*100;
+function buildTimeline(){
+  let h = `<div class="tl-axis"><div></div><div class="tl-eras">${ERAS.map(e=>`<div style="width:${pct(e.to)-pct(e.from)}%;background:${e.color}" title="${e.name}">${e.name}</div>`).join('')}</div></div>`;
+  [...CITIES].sort((a,b)=>a.from-b.from).forEach(c=>{
+    h += `<div class="tl-row" data-id="${c.id}"><div class="tl-name">${c.name}</div>
+      <div class="tl-track"><div class="tl-bar" style="--c:${c.color};left:${pct(c.from)}%;width:${pct(c.to)-pct(c.from)}%">${short(c.from)}–${short(c.to)}</div></div></div>`;
+  });
+  const ticks=[-500,0,500,1000,1500];
+  h += `<div class="tl-axis"><div></div><div class="tl-ticks">${ticks.map(t=>`<span style="left:${pct(t)}%">${t<0?(-t)+' до н.э.':t}</span>`).join('')}</div></div>`;
+  h += `<div class="tl-cursor" id="cursor"></div>`;
+  $('tl').innerHTML = h;
+  document.querySelectorAll('.tl-row').forEach(r=>r.onclick=()=>{
+    selectCity(r.dataset.id);
+    $('map-section').scrollIntoView({behavior:'smooth'});
+  });
+}
+function moveCursor(y){
+  const cur=$('cursor'), track=document.querySelector('.tl-track'); if(!cur||!track) return;
+  const box=$('tl').getBoundingClientRect(), tb=track.getBoundingClientRect();
+  cur.style.left = (tb.left-box.left + tb.width*pct(y)/100) + 'px';
+}
+window.addEventListener('resize',()=>moveCursor(+$('year').value));
+
+buildTimeline();
+update(1300);
+</script>
+</body>
+</html>
